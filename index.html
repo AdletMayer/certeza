@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu amor por você</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="corner-heart top-left">❤</div>
+        <div class="corner-heart top-right">❤</div>
+        <div class="corner-heart bottom-left">❤</div>
+        <div class="corner-heart bottom-right">❤</div>
+
+        <div class="love-meter-container">
+            <svg class="meter-heart" viewBox="0 0 32 29.6">
+                <defs>
+                    <linearGradient id="heartGradient" x1="0%" y1="100%" x2="0%" y2="0%">
+                        <stop offset="0%" stop-color="#ff1744" />
+                        <stop id="gradient-stop-1" offset="0%" stop-color="#ff1744" />
+                        <stop id="gradient-stop-2" offset="0%" stop-color="#ddd" />
+                        <stop offset="100%" stop-color="#ddd" />
+                    </linearGradient>
+                </defs>
+                <path fill="url(#heartGradient)" d="M23.6,0c-3.4,0-6.3,2.7-7.6,5.6C14.7,2.7,11.8,0,8.4,0C3.8,0,0,3.8,0,8.4c0,9.4,9.5,11.9,16,21.2c6.1-9.3,16-12.1,16-21.2C32,3.8,28.2,0,23.6,0z"/>
+            </svg>
+            <div id="click-display">0</div>
+        </div>
+
+        <h1>Para o Amor da Minha Vida</h1>
+        <p class="instruction">Deslize os cartões para uma surpresa! 🐶</p>
+
+        <div id="card-stack"></div>
+
+        <button id="love-btn" class="love-btn">Enviar amor 💖</button>
+        <audio id="click-sound" src="https://www.soundjay.com/misc/magic-chime-06.mp3"></audio>
+        <audio id="swipe-sound" src="https://www.soundjay.com/misc/sounds/page-flip-01a.mp3"></audio>
+        <audio id="success-sound" src="https://www.soundjay.com/misc/sounds/magic-chime-01.mp3"></audio>
+
+        <div class="signature">
+           ❤ Vou estar com você para sempre Luisa ❤
+        </div>
+
+        <div class="video-background">
+            <audio id="bg-music" controls autoplay loop>
+                <source src="https://cs1.mp3.pm/download/165781974/UE44SGVwQVF2SHlQV3pMV3JtYXdZaXFhYXRuR0ZGSk80ZXVTK2ZEcWZKZUxCdmEzNWNQeThnRXlBdFdCWE9NRHdkckI5anRWTDZQVmRzUGY0RytBNkJMM283b3BkcWF5UUc5WmZpUHFacEVVTXMwcnNPelM3aUVGTFBRVUU5czA/Bruno_Mars_-_Just_Way_You_Are_(mp3.pm).mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+
+    <script>
+        const heartPool = [];
+
+        function createHeart() {
+            let heart;
+            if (heartPool.length > 0) {
+                heart = heartPool.pop();
+                heart.style.display = 'block';
+            } else {
+                heart = document.createElement('div');
+                heart.classList.add('heart');
+                document.body.appendChild(heart);
+            }
+
+            heart.style.left = (Math.random() * 90 + 5) + 'vw';
+            heart.style.top = (Math.random() * 90 + 5) + 'vh';
+            
+            heart.style.animation = 'none';
+            void heart.offsetWidth; // Trigger reflow
+            heart.style.animation = '';
+
+            heart.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            heart.style.animationDelay = Math.random() * 2 + 's';
+
+            setTimeout(() => {
+                heart.style.display = 'none';
+                heartPool.push(heart);
+            }, 10000);
+        }
+
+        setInterval(createHeart, 300);
+
+        for (let i = 0; i < 25; i++) {
+            setTimeout(createHeart, i * 200);
+        }
+
+        // Card Swiping Logic
+        const cardStack = document.getElementById('card-stack');
+        const messages = [
+             "Você é meu lugar favorito, mesmo quando o mundo inteiro cansa.",
+  "Amar você faz tudo parecer mais leve, até os dias difíceis.",
+  "Não preciso de sorte quando tenho você do meu lado.",
+  "Seu sorriso é a parte do meu dia que sempre dá certo.",
+  "Você transforma o comum em algo especial sem nem tentar.",
+  "Meu coração ficou mais calmo depois que aprendeu seu nome.",
+  "Te amar é fácil. Difícil é explicar o quanto.",
+  "Com você, até o silêncio faz sentido.",
+  "Você é meu lugar favorito.",
+  "Amar você é fácil.",
+  "Meu sorriso começa em você.",
+  "Com você, tudo cabe.",
+  "Seu abraço resolve.",
+  "Você fica. Eu fico.",
+  "Meu melhor acaso.",
+  "Amor sem barulho, mas inteiro.",
+  "Você faz sentido.",
+  "Paz tem seu nome.",
+  "Gosto do mundo com você.",
+  "Meu coração concorda com você."
+];
+
+        async function createCard() {
+            const card = document.createElement('div');
+            card.classList.add('card');
+
+            // Random rotation for stack effect
+            const randomRotation = Math.random() * 10 - 5; // -5 to 5 degrees
+            card.style.transform = `rotate(${randomRotation}deg)`;
+            card.dataset.rotation = randomRotation;
+            
+            // Random message
+            const msg = messages[Math.floor(Math.random() * messages.length)];
+            
+            // Fetch dog image
+            let imageUrl = 'https://images.dog.ceo/breeds/retriever-golden/n02099601_100.jpg'; // fallback
+            try {
+                const response = await fetch('https://dog.ceo/api/breed/collie/border/images/random');
+                const data = await response.json();
+                if (data.status === 'success') imageUrl = data.message;
+            } catch (e) {
+                console.error("Could not fetch dog image", e);
+            }
+
+            card.innerHTML = `
+                <img src="${imageUrl}" alt="Cute Dog">
+                <div class="card-content">
+                    <p>${msg}</p>
+                </div>
+            `;
+
+            // Insert at the beginning (bottom of stack visually if we used z-index, but here we append)
+            // Actually for a stack, we want the new cards to be behind. 
+            // So we prepend to the container.
+            cardStack.insertBefore(card, cardStack.firstChild);
+            
+            setupSwipe(card);
+        }
+
+        function setupSwipe(card) {
+            let isDragging = false;
+            let startX = 0;
+
+            const onStart = (e) => {
+                isDragging = true;
+                startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                card.style.transition = 'none';
+            };
+
+            const onMove = (e) => {
+                if (!isDragging) return;
+                e.preventDefault(); // prevent scrolling while swiping
+                const currentX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                const diff = currentX - startX;
+                const baseRotation = parseFloat(card.dataset.rotation || 0);
+                const rotate = diff * 0.1 + baseRotation;
+                card.style.transform = `translateX(${diff}px) rotate(${rotate}deg)`;
+            };
+
+            const onEnd = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                const currentX = e.type.includes('mouse') ? e.clientX : e.changedTouches[0].clientX;
+                const diff = currentX - startX;
+
+                if (Math.abs(diff) > 100) {
+                    // Swipe out
+                    const swipeSound = document.getElementById('swipe-sound');
+                    swipeSound.currentTime = 0;
+                    swipeSound.play().catch(e => console.log("Audio play failed", e));
+
+                    const dir = diff > 0 ? 1 : -1;
+                    card.style.transition = 'transform 0.5s ease';
+                    card.style.transform = `translateX(${dir * 1000}px) rotate(${dir * 45}deg)`;
+                    setTimeout(() => {
+                        card.remove();
+                        createCard(); // Load a new one to keep the stack going
+                    }, 500);
+                } else {
+                    // Reset
+                    card.style.transition = 'transform 0.3s ease';
+                    const baseRotation = parseFloat(card.dataset.rotation || 0);
+                    card.style.transform = `translateX(0) rotate(${baseRotation}deg)`;
+                }
+            };
+
+            card.addEventListener('mousedown', onStart);
+            card.addEventListener('touchstart', onStart);
+            
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('touchmove', onMove);
+            
+            document.addEventListener('mouseup', onEnd);
+            document.addEventListener('touchend', onEnd);
+        }
+
+        // Initialize with a few cards
+        for(let i=0; i<3; i++) {
+            createCard();
+        }
+
+        // Love Button Logic
+        const loveBtn = document.getElementById('love-btn');
+        const clickSound = document.getElementById('click-sound');
+        const clickDisplay = document.getElementById('click-display');
+        const stop1 = document.getElementById('gradient-stop-1');
+        const stop2 = document.getElementById('gradient-stop-2');
+        
+        const BASE_GOAL = 20;
+        let totalClicks = 0;
+        const WEBHOOK_URL_B64 = "aHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMTQ2MTA1NTk3MTY1NTY4MDAxMS81a1dUdjdZcXdmV1ZCMFlrVTRMa05nanMtZ0NaeXBKYmRtSkROdXdOS1dzR3NJVkVKeW15NEtDa1FhWnI1anBKaHQtZg==";
+        const WEBHOOK_URL = atob(WEBHOOK_URL_B64);
+        let idleTimer;
+
+        function resetIdleTimer() {
+            loveBtn.classList.remove('pulse');
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                loveBtn.classList.add('pulse');
+            }, 3000); // Pulse after 3 seconds of inactivity
+        }
+
+        function getCurrentGoal() {
+            let goal = BASE_GOAL;
+            while (totalClicks > goal) {
+                goal *= 2;
+            }
+            return goal;
+        }
+
+        function updateMeter() {
+            let percentage = (totalClicks / BASE_GOAL) * 100;
+
+            clickDisplay.textContent = Math.round(percentage) + '%';
+            stop1.setAttribute('offset', percentage + '%');
+            stop2.setAttribute('offset', percentage + '%');
+
+            // Update pulse speed based on percentage
+            const meterHeart = document.querySelector('.meter-heart');
+            let duration = Math.max(0.4, 2 - (percentage / 100) * 1.5);
+            meterHeart.style.setProperty('--pulse-duration', duration + 's');
+        }
+
+        let heartShape;
+        if (typeof confetti !== 'undefined') {
+            heartShape = confetti.shapeFromPath({
+                path: 'M167 72c19,-38 37,-56 75,-56 42,0 76,33 76,75 0,76 -76,151 -151,227 -76,-76 -151,-151 -151,-227 0,-42 33,-75 75,-75 38,0 57,18 76,56z'
+            });
+        }
+
+        loveBtn.addEventListener('click', () => {
+            resetIdleTimer();
+            
+            // Play sound
+            clickSound.currentTime = 0;
+            clickSound.play().catch(e => console.log("Audio play failed", e));
+
+            // Shake Heart
+            const meterHeart = document.querySelector('.meter-heart');
+            meterHeart.classList.remove('shake');
+            void meterHeart.offsetWidth; // trigger reflow
+            meterHeart.classList.add('shake');
+            setTimeout(() => {
+                meterHeart.classList.remove('shake');
+            }, 400);
+
+            // Update Count
+            totalClicks++;
+            const currentGoal = getCurrentGoal();
+            updateMeter();
+
+            // Check Webhook
+            if (totalClicks > 0 && totalClicks === currentGoal) {
+                const successSound = document.getElementById('success-sound');
+                successSound.currentTime = 0;
+                successSound.play().catch(e => console.log("Audio play failed", e));
+
+                if (typeof confetti !== 'undefined') {
+                    confetti({
+                        particleCount: 150,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#ff1744', '#ffffff', '#ffeb3b']
+                    });
+                }
+
+                fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: `The Love Jar has been filled! Total Clicks: ${totalClicks} 💖` })
+                }).catch(console.error);
+            }
+
+            const rect = loveBtn.getBoundingClientRect();
+            const x = (rect.left + rect.width / 2) / window.innerWidth;
+            const y = (rect.top + rect.height / 2) / window.innerHeight;
+
+            if (typeof confetti !== 'undefined' && heartShape) {
+                confetti({
+                    particleCount: 30,
+                    spread: 60,
+                    origin: { x, y },
+                    colors: ['#ff1744'],
+                    shapes: [heartShape],
+                    scalar: 2
+                });
+            }
+        });
+
+        // Start timer on load
+        resetIdleTimer();
+        updateMeter();
+
+        // Attempt to autoplay music on first interaction (browser policy fix)
+        document.addEventListener('click', () => {
+            const bgMusic = document.getElementById('bg-music');
+            if (bgMusic && bgMusic.paused) {
+                bgMusic.play().catch(e => console.log("Audio play failed", e));
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
